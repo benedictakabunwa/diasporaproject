@@ -1,0 +1,30 @@
+{
+  "name": "diaspora-project-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Diaspora Project Hub (DPH) Monorepo — Your Money. Your Project. Your Control.",
+  "workspaces": [
+    "web/packages/*",
+    "web/investor_portal",
+    "web/professional_portal",
+    "web/admin_portal"
+  ],
+  "scripts": {
+    "dev:investor": "npm run dev --workspace=investor_portal",
+    "dev:professional": "npm run dev --workspace=professional_portal",
+    "dev:admin": "npm run dev --workspace=admin_portal",
+    "build:web": "npm run build --workspace=investor_portal && npm run build --workspace=professional_portal && npm run build --workspace=admin_portal",
+    "typecheck": "tsc --noEmit -p web/packages/shared-utils/tsconfig.json && tsc --noEmit -p web/packages/api-client/tsconfig.json && tsc --noEmit -p web/packages/design-system/tsconfig.json && npm run typecheck --workspace=investor_portal && npm run typecheck --workspace=professional_portal && npm run typecheck --workspace=admin_portal",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  }
+}

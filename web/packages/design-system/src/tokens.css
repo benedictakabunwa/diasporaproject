@@ -1,0 +1,28 @@
+:root {
+  --dph-navy-950: #0a1c36;
+  --dph-navy-900: #102b50;
+  --dph-navy-800: #183b6b;
+  --dph-gold-600: #b88b36;
+  --dph-gold-500: #d6a84f;
+  --dph-gold-100: #faf3e3;
+  --dph-white: #ffffff;
+  --dph-slate-bg: #e9eef4;
+  --dph-slate-subtle: #f4f7fa;
+  --dph-border: #d3dce6;
+  --dph-charcoal: #253447;
+  --dph-muted: #526277;
+  --dph-success: #1f7a5c;
+  --dph-warning: #c77d1a;
+  --dph-danger: #b83232;
+}
+
+body {
+  background-color: var(--dph-slate-bg);
+  color: var(--dph-charcoal);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

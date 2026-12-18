@@ -1,0 +1,67 @@
+# ==============================================================================
+# Diaspora Project Hub (DPH) - Monorepo .gitignore
+# ==============================================================================
+
+# Environment & Secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+!*.env.example
+*.pem
+*.key
+secrets/
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+celerybeat-schedule*
+.storage_dev/
+
+# Node.js / Next.js Web Portals
+node_modules/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Flutter / Mobile
+mobile/**/.dart_tool/
+mobile/**/build/
+mobile/**/.flutter-plugins
+mobile/**/.flutter-plugins-dependencies
+mobile/**/.packages
+mobile/**/pubspec.lock
+mobile/**/ios/Pods/
+mobile/**/ios/.symlinks/
+mobile/**/android/.gradle/
+mobile/**/android/local.properties
+
+# Databases & Local Volumes
+*.sqlite3
+*.db
+postgres_data/
+redis_data/
+minio_data/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.idea/
+*.log
