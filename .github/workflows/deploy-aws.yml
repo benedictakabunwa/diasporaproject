@@ -1,0 +1,65 @@
+name: Deploy DPH to AWS (ECR + ECS Fargate)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target AWS environment"
+        required: true
+        default: "staging"
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'af-south-1' }}
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'dph-cluster' }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Backend & Celery image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.backend -t $ECR_REGISTRY/dph-backend:$IMAGE_TAG -t $ECR_REGISTRY/dph-backend:latest .
+          docker push $ECR_REGISTRY/dph-backend:$IMAGE_TAG
+          docker push $ECR_REGISTRY/dph-backend:latest
+
+      - name: Build and push Web Portal images
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          for portal in investor_portal professional_portal admin_portal; do
+            repo="dph-${portal//_/-}"
+            docker build -f infrastructure/docker/Dockerfile.web --build-arg WORKSPACE=$portal -t $ECR_REGISTRY/$repo:$IMAGE_TAG -t $ECR_REGISTRY/$repo:latest .
+            docker push $ECR_REGISTRY/$repo:$IMAGE_TAG
+            docker push $ECR_REGISTRY/$repo:latest
+          done
+
+      - name: Trigger ECS Fargate rolling deployments
+        run: |
+          for svc in dph-backend dph-celery-worker dph-investor-portal dph-professional-portal dph-admin-portal; do
+            aws ecs update-service --cluster "$ECS_CLUSTER" --service "$svc" --force-new-deployment || echo "Service $svc not yet provisioned"
+          done
