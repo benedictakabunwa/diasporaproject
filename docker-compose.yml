@@ -12,7 +12,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - dph_postgres_data:/var/lib/postgresql/data
+      - dph_postgres_data:/var/lib/postgresql
       - ./infrastructure/docker/init-postgres.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dph_user} -d ${POSTGRES_DB:-dph_core}"]
