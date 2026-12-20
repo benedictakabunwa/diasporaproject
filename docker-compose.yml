@@ -37,6 +37,7 @@ services:
 
   minio:
     image: quay.io/minio/minio:latest
+    profiles: ["minio"]
     container_name: dph-private-vault
     restart: unless-stopped
     command: server /data --console-address ":9001"
