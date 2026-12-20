@@ -16,6 +16,8 @@ const INVESTOR_NAV = [
   { label: "Budgets & Double-Entry Ledger", href: "/finances", badge: "Phase 5" },
   { label: "Property Due Diligence & Vault", href: "/due-diligence" },
   { label: "BOQs, Milestones & Inspections", href: "/milestones" },
+  { label: "Messages, Alerts & Disputes", href: "/communications" },
+  { label: "AI Advisory Assistant", href: "/ai-assistant" },
   { label: "Verified Professionals", href: "/professionals" },
   { label: "Identity Verification & MFA", href: "/onboarding/kyc" },
   { label: "Sign In", href: "/auth/login" },

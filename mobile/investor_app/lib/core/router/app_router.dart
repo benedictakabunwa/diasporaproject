@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../features/ai/ai_advisory_screen.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/auth/onboarding_screen.dart';
 import '../../features/execution/due_diligence_and_milestones_screens.dart';
@@ -53,6 +54,11 @@ final GoRouter dphAppRouter = GoRouter(
       path: '/milestones',
       name: 'milestones',
       builder: (context, state) => const MilestonesAndInspectionsScreen(),
+    ),
+    GoRoute(
+      path: '/ai-advisory',
+      name: 'ai_advisory',
+      builder: (context, state) => const AiAdvisoryScreen(),
     ),
   ],
 );

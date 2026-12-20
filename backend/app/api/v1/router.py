@@ -5,6 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.v1.endpoints.health import router as health_router
+from app.modules.ai_assistant.router import router as ai_assistant_router
+from app.modules.analytics.router import router as analytics_router
 from app.modules.auth.router import router as auth_router
 from app.modules.categories.router import router as categories_router
 from app.modules.contracts.router import router as contracts_router
@@ -21,6 +23,7 @@ from app.modules.professionals.router import router as professionals_router
 from app.modules.projects.router import router as projects_router
 from app.modules.properties.router import router as properties_router
 from app.modules.proposals.router import router as proposals_router
+from app.modules.reviews.router import router as reviews_router
 from app.modules.users.router import router as users_router
 from app.modules.verification.router import router as verification_router
 
@@ -43,4 +46,7 @@ api_v1_router.include_router(payments_router)
 api_v1_router.include_router(messaging_router)
 api_v1_router.include_router(notifications_router)
 api_v1_router.include_router(disputes_router)
+api_v1_router.include_router(reviews_router)
+api_v1_router.include_router(ai_assistant_router)
+api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(verification_router)

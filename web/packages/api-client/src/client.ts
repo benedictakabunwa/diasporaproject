@@ -650,3 +650,187 @@ export function createPhase5FinanceApi(client: DphApiClient): DphPhase5FinanceAp
       ),
   };
 }
+
+import type {
+  AnnouncementItemDto,
+  ConversationItemDto,
+  ConversationType,
+  DisputeItemDto,
+  DisputeResolutionOutcome,
+  MessageItemDto,
+  NotificationItemDto,
+  OpenDisputePayload,
+  PublishAnnouncementPayload,
+} from "./communication-types";
+
+export interface DphPhase6CommunicationApi {
+  listConversations(projectId: string): Promise<ConversationItemDto[]>;
+  createConversation(
+    projectId: string,
+    title: string,
+    conversationType?: ConversationType
+  ): Promise<ConversationItemDto>;
+  listMessages(projectId: string, conversationId?: string): Promise<MessageItemDto[]>;
+  postMessage(
+    projectId: string,
+    payload: { body: string; conversation_id?: string; attachment_document_id?: string }
+  ): Promise<MessageItemDto>;
+  listNotifications(params?: { unreadOnly?: boolean; category?: string }): Promise<NotificationItemDto[]>;
+  getUnreadNotificationCount(): Promise<{ unread_count: number }>;
+  markNotificationRead(notificationId: string): Promise<NotificationItemDto>;
+  markAllNotificationsRead(): Promise<{ unread_count: number }>;
+  listAnnouncements(countryIso?: string): Promise<AnnouncementItemDto[]>;
+  publishAnnouncement(payload: PublishAnnouncementPayload): Promise<AnnouncementItemDto>;
+  openDispute(projectId: string, payload: OpenDisputePayload): Promise<DisputeItemDto>;
+  listProjectDisputes(projectId: string): Promise<DisputeItemDto[]>;
+  getDispute(disputeId: string): Promise<DisputeItemDto>;
+  respondToDispute(disputeId: string, body: string): Promise<DisputeItemDto>;
+  attachDisputeEvidence(
+    disputeId: string,
+    documentId: string,
+    evidenceNote: string
+  ): Promise<DisputeItemDto>;
+  listAdminDisputes(params?: { status?: string; severity?: string }): Promise<DisputeItemDto[]>;
+  escalateDispute(
+    disputeId: string,
+    escalationReason: string,
+    holdProjectPayouts?: boolean
+  ): Promise<DisputeItemDto>;
+  resolveDispute(
+    disputeId: string,
+    payload: {
+      resolution_outcome: DisputeResolutionOutcome;
+      resolution_summary: string;
+      financial_action_note?: string;
+      release_payout_hold?: boolean;
+    }
+  ): Promise<DisputeItemDto>;
+}
+
+export function createPhase6CommunicationApi(client: DphApiClient): DphPhase6CommunicationApi {
+  const p = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`;
+  const d = (disputeId: string) => encodeURIComponent(disputeId);
+  return {
+    listConversations: (projectId) =>
+      client.request<ConversationItemDto[]>(`${p(projectId)}/conversations`, { method: "GET" }),
+    createConversation: (projectId, title, conversationType = "project_general") =>
+      client.request<ConversationItemDto>(`${p(projectId)}/conversations`, {
+        method: "POST",
+        body: JSON.stringify({ title, conversation_type: conversationType }),
+      }),
+    listMessages: (projectId, conversationId) => {
+      const qs = conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : "";
+      return client.request<MessageItemDto[]>(`${p(projectId)}/messages${qs}`, { method: "GET" });
+    },
+    postMessage: (projectId, payload) =>
+      client.request<MessageItemDto>(`${p(projectId)}/messages`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    listNotifications: (params = {}) => {
+      const search = new URLSearchParams();
+      if (params.unreadOnly) search.set("unread_only", "true");
+      if (params.category) search.set("category", params.category);
+      const qs = search.toString() ? `?${search.toString()}` : "";
+      return client.request<NotificationItemDto[]>(`/notifications${qs}`, { method: "GET" });
+    },
+    getUnreadNotificationCount: () =>
+      client.request<{ unread_count: number }>("/notifications/unread-count", { method: "GET" }),
+    markNotificationRead: (notificationId) =>
+      client.request<NotificationItemDto>(
+        `/notifications/${encodeURIComponent(notificationId)}/read`,
+        { method: "PATCH" }
+      ),
+    markAllNotificationsRead: () =>
+      client.request<{ unread_count: number }>("/notifications/read-all", { method: "POST" }),
+    listAnnouncements: (countryIso) => {
+      const qs = countryIso ? `?country_iso=${encodeURIComponent(countryIso)}` : "";
+      return client.request<AnnouncementItemDto[]>(`/announcements${qs}`, { method: "GET" });
+    },
+    publishAnnouncement: (payload) =>
+      client.request<AnnouncementItemDto>("/admin/announcements", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    openDispute: (projectId, payload) =>
+      client.request<DisputeItemDto>(`${p(projectId)}/disputes`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    listProjectDisputes: (projectId) =>
+      client.request<DisputeItemDto[]>(`${p(projectId)}/disputes`, { method: "GET" }),
+    getDispute: (disputeId) =>
+      client.request<DisputeItemDto>(`/disputes/${d(disputeId)}`, { method: "GET" }),
+    respondToDispute: (disputeId, body) =>
+      client.request<DisputeItemDto>(`/disputes/${d(disputeId)}/responses`, {
+        method: "POST",
+        body: JSON.stringify({ body }),
+      }),
+    attachDisputeEvidence: (disputeId, documentId, evidenceNote) =>
+      client.request<DisputeItemDto>(`/disputes/${d(disputeId)}/evidence`, {
+        method: "POST",
+        body: JSON.stringify({ document_id: documentId, evidence_note: evidenceNote }),
+      }),
+    listAdminDisputes: (params = {}) => {
+      const search = new URLSearchParams();
+      if (params.status) search.set("status", params.status);
+      if (params.severity) search.set("severity", params.severity);
+      const qs = search.toString() ? `?${search.toString()}` : "";
+      return client.request<DisputeItemDto[]>(`/admin/disputes${qs}`, { method: "GET" });
+    },
+    escalateDispute: (disputeId, escalationReason, holdProjectPayouts = true) =>
+      client.request<DisputeItemDto>(`/admin/disputes/${d(disputeId)}/escalate`, {
+        method: "POST",
+        body: JSON.stringify({
+          escalation_reason: escalationReason,
+          hold_project_payouts: holdProjectPayouts,
+        }),
+      }),
+    resolveDispute: (disputeId, payload) =>
+      client.request<DisputeItemDto>(`/admin/disputes/${d(disputeId)}/resolve`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  };
+}
+
+import type {
+  AiCostAnalysisDto,
+  AiDocumentExtractionDto,
+  AiProgressSummaryDto,
+  AiProposalExplainDto,
+  AiRequestClassificationDto,
+} from "./ai-types";
+
+export interface DphPhase7AiApi {
+  getProjectProgressSummary(projectId: string): Promise<AiProgressSummaryDto>;
+  analyzeProjectCosts(projectId: string): Promise<AiCostAnalysisDto>;
+  extractDocumentFields(projectId: string, documentId: string): Promise<AiDocumentExtractionDto>;
+  classifyProjectRequest(title: string, description: string): Promise<AiRequestClassificationDto>;
+  explainProposal(projectId: string, proposalId: string): Promise<AiProposalExplainDto>;
+}
+
+export function createPhase7AiApi(client: DphApiClient): DphPhase7AiApi {
+  const p = (projectId: string) => `/ai/projects/${encodeURIComponent(projectId)}`;
+  return {
+    getProjectProgressSummary: (projectId) =>
+      client.request<AiProgressSummaryDto>(`${p(projectId)}/progress-summary`, { method: "POST" }),
+    analyzeProjectCosts: (projectId) =>
+      client.request<AiCostAnalysisDto>(`${p(projectId)}/cost-analysis`, { method: "POST" }),
+    extractDocumentFields: (projectId, documentId) =>
+      client.request<AiDocumentExtractionDto>(
+        `${p(projectId)}/documents/${encodeURIComponent(documentId)}/extract`,
+        { method: "POST" }
+      ),
+    classifyProjectRequest: (title, description) =>
+      client.request<AiRequestClassificationDto>("/ai/requests/classify", {
+        method: "POST",
+        body: JSON.stringify({ title, description }),
+      }),
+    explainProposal: (projectId, proposalId) =>
+      client.request<AiProposalExplainDto>(
+        `${p(projectId)}/proposals/${encodeURIComponent(proposalId)}/explain`,
+        { method: "POST" }
+      ),
+  };
+}

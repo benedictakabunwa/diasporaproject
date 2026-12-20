@@ -154,3 +154,83 @@ describe("createPhase5FinanceApi Phase 5 contract", () => {
     expect(observedIdempotencyHeader).toBe("idem-uuid-123456");
   });
 });
+
+import { createPhase6CommunicationApi } from "./client";
+
+describe("createPhase6CommunicationApi Phase 6 contract", () => {
+  it("routes notification filters, dispute responses, and admin resolutions to the correct endpoints", async () => {
+    const calls: { url: string; method?: string; body?: string }[] = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({
+        url: String(input),
+        method: init?.method,
+        body: typeof init?.body === "string" ? init.body : undefined,
+      });
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+
+    const api = createPhase6CommunicationApi(
+      new DphApiClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl: mockFetch })
+    );
+    await api.listNotifications({ unreadOnly: true, category: "dispute" });
+    await api.respondToDispute("dsp_1", "Contractor response with corrective schedule.");
+    await api.resolveDispute("dsp_1", {
+      resolution_outcome: "compromise_settlement",
+      resolution_summary: "Parties agreed to rework the slab at contractor cost.",
+      release_payout_hold: true,
+    });
+    await api.markNotificationRead("ntf_1");
+
+    expect(calls[0]).toMatchObject({
+      url: "http://localhost:8000/api/v1/notifications?unread_only=true&category=dispute",
+      method: "GET",
+    });
+    expect(calls[1]).toMatchObject({
+      url: "http://localhost:8000/api/v1/disputes/dsp_1/responses",
+      method: "POST",
+    });
+    expect(calls[2]?.url).toBe("http://localhost:8000/api/v1/admin/disputes/dsp_1/resolve");
+    expect(JSON.parse(calls[2]?.body ?? "{}")).toMatchObject({
+      resolution_outcome: "compromise_settlement",
+      release_payout_hold: true,
+    });
+    expect(calls[3]).toMatchObject({
+      url: "http://localhost:8000/api/v1/notifications/ntf_1/read",
+      method: "PATCH",
+    });
+  });
+});
+
+import { createPhase7AiApi } from "./client";
+
+describe("createPhase7AiApi Phase 7 contract", () => {
+  it("routes advisory AI endpoints and preserves advisory_only flags", async () => {
+    const calls: { url: string; method?: string }[] = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), method: init?.method });
+      return new Response(
+        JSON.stringify({
+          is_stub: true,
+          advisory_only: true,
+          requires_human_review: true,
+          delay_risk_level: "watch",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    };
+
+    const api = createPhase7AiApi(
+      new DphApiClient({ baseUrl: "http://localhost:8000/api/v1", fetchImpl: mockFetch })
+    );
+    const res = await api.getProjectProgressSummary("proj_1");
+    expect(res.advisory_only).toBe(true);
+    expect(res.requires_human_review).toBe(true);
+    expect(calls[0]).toEqual({
+      url: "http://localhost:8000/api/v1/ai/projects/proj_1/progress-summary",
+      method: "POST",
+    });
+  });
+});

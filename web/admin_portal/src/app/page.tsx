@@ -16,7 +16,7 @@ const ADMIN_NAV = [
   { label: "Project Intake & Categories", href: "/projects" },
   { label: "KYC & Licence Verification", href: "/verifications" },
   { label: "Officer Sign In", href: "/auth/login" },
-  { label: "Dispute Resolution", href: "#disputes", badge: "0" },
+  { label: "Disputes & Announcements", href: "/disputes" },
   { label: "Country & Currency Config", href: "#countries" },
   { label: "Immutable Audit Trail", href: "#audit-logs" },
 ] as const;

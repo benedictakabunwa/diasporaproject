@@ -1,0 +1,83 @@
+# Diaspora Project Hub (DPH) — Production Deployment Compose Blueprint
+# NOTE: Live financial transactions MUST remain disabled (LIVE_PAYMENTS_ENABLED=false)
+# until licensed banking partner agreements, legal review, and security sign-off exist.
+
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      ENVIRONMENT: production
+      LIVE_PAYMENTS_ENABLED: ${LIVE_PAYMENTS_ENABLED:-false}
+      PAYMENT_PROVIDER_MODE: ${PAYMENT_PROVIDER_MODE:-sandbox}
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 4
+      --proxy-headers
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  celery_worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      ENVIRONMENT: production
+      LIVE_PAYMENTS_ENABLED: ${LIVE_PAYMENTS_ENABLED:-false}
+    command: celery -A app.core.celery_app:celery_app worker --loglevel=INFO --concurrency=4
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  investor_portal:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        WORKSPACE: investor_portal
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  professional_portal:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        WORKSPACE: professional_portal
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+    ports:
+      - "127.0.0.1:3001:3001"
+
+  admin_portal:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        WORKSPACE: admin_portal
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+    ports:
+      - "127.0.0.1:3002:3002"

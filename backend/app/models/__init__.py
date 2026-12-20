@@ -85,6 +85,7 @@ from app.models.identity import (
     VerificationStatus,
     VerificationSubjectType,
 )
+from app.models.reviews import Review
 from app.models.projects import (
     AssignmentStatus,
     BudgetItem,
@@ -185,6 +186,7 @@ __all__ = [
     "ProposalStatus",
     "Quotation",
     "Receipt",
+    "Review",
     "Reconciliation",
     "ReconciliationStatus",
     "RefreshTokenSession",

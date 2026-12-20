@@ -13,6 +13,7 @@ const PROFESSIONAL_NAV = [
   { label: "Operations Workspace", href: "/", active: true },
   { label: "Invoices & Payout Status", href: "/payouts", badge: "Phase 5" },
   { label: "Execution, Milestones & Inspections", href: "/execution" },
+  { label: "Messages, Alerts & Disputes", href: "/communications" },
   { label: "RFP Opportunities & Quotations", href: "/opportunities" },
   { label: "Credentials & Licences", href: "/onboarding/credentials" },
   { label: "Sign In", href: "/auth/login" },

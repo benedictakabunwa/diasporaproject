@@ -5,6 +5,8 @@ import '../../core/theme/dph_colors.dart';
 import '../../core/utils/decimal_money.dart';
 import '../../core/widgets/dph_primitives.dart';
 import '../../core/widgets/dph_temp_logo.dart';
+import '../communication/communication_controller.dart';
+import '../communication/communications_tab_view.dart';
 import '../finance/finances_tab_view.dart';
 import '../projects/projects_controller.dart';
 
@@ -22,22 +24,28 @@ class _InvestorShellScreenState extends ConsumerState<InvestorShellScreen> {
   Widget build(BuildContext context) {
     final zeroNgn = DecimalMoney.parse('0.0000', 'NGN').format();
     final projState = ref.watch(mobileProjectsProvider);
+    final unreadAlerts = ref.watch(mobileCommunicationProvider).unreadNotificationCount;
 
     final pages = <Widget>[
       _HomeOverviewTab(zeroNgn: zeroNgn, requestCount: projState.requests.length),
       _ProjectsPortfolioTab(requests: projState.requests),
       const InvestorFinancesTabView(),
-      const _SectionPlaceholderTab(
-        title: 'Project Communications',
-        description:
-            'Direct project-scoped threads with your assigned Property Lawyer, Land Surveyor, Contractor, Project Manager, and Support.',
-      ),
+      const InvestorCommunicationsTabView(),
     ];
 
     return Scaffold(
       appBar: AppBar(
         title: const DphTempLogo(),
         actions: <Widget>[
+          IconButton(
+            tooltip: 'Alerts ($unreadAlerts unread)',
+            onPressed: () => setState(() => _selectedIndex = 3),
+            icon: Badge.count(
+              count: unreadAlerts,
+              isLabelVisible: unreadAlerts > 0,
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           IconButton(
             tooltip: 'Verified Marketplace',
             onPressed: () => context.go('/marketplace'),
@@ -140,6 +148,12 @@ class _HomeOverviewTab extends StatelessWidget {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => context.go('/ai-advisory'),
+          icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+          label: const Text('AI Advisory Assistant (Beta Stub)'),
         ),
         const SizedBox(height: 14),
         DphEmptyStateCard(
